@@ -1,0 +1,54 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "summary": "Bangalore shows strong recent demand for Data Analysts, with 35 of the 49 total vacancies posted in the past 14 days across 44 separate employers, including Eurofins GSC IT DC, Smiths Detection, and Target. Disclosed compensation indicates a median of INR 1,450,000, though this provides weak evidence given only 5 listings disclose pay.",
+  "insights": [
+    {
+      "finding": "49 relevant postings found; 35 posted in the last 14 days.",
+      "confidence": "High",
+      "postings": 49,
+      "evidence": [
+        "https://www.adzuna.in/details/5969568911?utm_medium=api&",
+        "https://www.adzuna.in/details/5983734064?utm_medium=api&",
+        "https://www.adzuna.in/details/5989783492?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "Top employers among 44: Eurofins GSC IT DC (3), Smiths Detection (2), Target (2), Euromonitor (2), India\u2019s first online school (1).",
+      "confidence": "High",
+      "postings": 49,
+      "evidence": []
+    },
+    {
+      "finding": "Median pay INR 1,450,000 a year, middle 50% 1,100,000 to 1,600,000. 10% of ads disclose pay.",
+      "confidence": "Low",
+      "postings": 5,
+      "evidence": [
+        "https://www.adzuna.in/details/5987233012?utm_medium=api&",
+        "https://www.adzuna.in/details/5997996462?utm_medium=api&",
+        "https://www.adzuna.in/details/5964494066?utm_medium=api&"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": "INR 1,100,000 to 1,600,000 a year (weak evidence: only 5 ads disclose pay)",
+    "top_skills": []
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "Multiple employers are actively hiring simultaneously, with 44 organisations competing for candidates.",
+  "run_notes": {
+    "questions_asked": [],
+    "answers": "",
+    "postings_analysed": 49,
+    "retries": 0,
+    "assumptions": [
+      "Location refers to Bangalore, India"
+    ],
+    "errors": [
+      "Skill batch 1 failed: GoogleRateLimitError"
+    ],
+    "confidence_rule": "High: 30+ postings and no widening. Medium: 10+. Low: fewer.",
+    "limits": "Counts are a sample of Adzuna ads, not the whole market. Skills come from short description snippets."
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "role": "Mechanical Engineer",
+  "location": "Austin, TX",
+  "summary": "The Austin, TX market for Mechanical Engineers is seeing swift hiring activity, with 32 of 44 total roles posted within the last 14 days across 31 distinct employers like Acutronic and Dell, Inc. Disclosed salaries indicate a median of $157,850 USD based on 12 listings. Top noted competencies include new product introduction (NPI) and qualification testing, though all skills appear in under 25% of ads, indicating weak evidence.",
+  "insights": [
+    {
+      "finding": "44 relevant postings found; 32 posted in the last 14 days.",
+      "confidence": "High",
+      "postings": 44,
+      "evidence": [
+        "https://www.adzuna.com/land/ad/6002260179?se=smkZ9xD38RGPivxwtai1VA&utm_medium=api&v=DD09C2A1DA46B7460EE7C0CC8DAABE2B630D1AC7",
+        "https://www.adzuna.com/land/ad/5989973523?se=smkZ9xD38RGPivxwtai1VA&utm_medium=api&v=9E50B8CFA5D9CE6128EF9D9F584BDCDEDA5FAD92",
+        "https://www.adzuna.com/details/5979574805?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "Top employers among 31: Acutronic (7), Dell, Inc. (3), Actalent (3), Stantec (2), Apptronik (2).",
+      "confidence": "High",
+      "postings": 44,
+      "evidence": []
+    },
+    {
+      "finding": "Median pay USD 157,850 a year, middle 50% 125,624 to 171,250. 27% of ads disclose pay.",
+      "confidence": "Medium",
+      "postings": 12,
+      "evidence": [
+        "https://www.adzuna.com/land/ad/6002260179?se=smkZ9xD38RGPivxwtai1VA&utm_medium=api&v=DD09C2A1DA46B7460EE7C0CC8DAABE2B630D1AC7",
+        "https://www.adzuna.com/details/5987485892?utm_medium=api&",
+        "https://www.adzuna.com/details/6002043044?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "new product introduction (npi) is mentioned in 16% of ads.",
+      "confidence": "Low",
+      "postings": 7,
+      "evidence": [
+        "https://www.adzuna.com/details/5986751182?utm_medium=api&",
+        "https://www.adzuna.com/details/5972188394?utm_medium=api&",
+        "https://www.adzuna.com/details/5972729791?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "qualification testing is mentioned in 16% of ads.",
+      "confidence": "Low",
+      "postings": 7,
+      "evidence": [
+        "https://www.adzuna.com/details/5986751182?utm_medium=api&",
+        "https://www.adzuna.com/details/5972188394?utm_medium=api&",
+        "https://www.adzuna.com/details/5972729791?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "testing is mentioned in 7% of ads.",
+      "confidence": "Low",
+      "postings": 3,
+      "evidence": [
+        "https://www.adzuna.com/details/5992121415?utm_medium=api&",
+        "https://www.adzuna.com/details/5991327569?utm_medium=api&",
+        "https://www.adzuna.com/details/5991327560?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "3d modeling is mentioned in 7% of ads.",
+      "confidence": "Low",
+      "postings": 3,
+      "evidence": [
+        "https://www.adzuna.com/details/5987316729?utm_medium=api&",
+        "https://www.adzuna.com/details/5991327569?utm_medium=api&",
+        "https://www.adzuna.com/details/5991327560?utm_medium=api&"
+      ]
+    },
+    {
+      "finding": "turbomachinery is mentioned in 7% of ads.",
+      "confidence": "Low",
+      "postings": 3,
+      "evidence": [
+        "https://www.adzuna.com/details/5998477879?utm_medium=api&",
+        "https://www.adzuna.com/details/6000249488?utm_medium=api&",
+        "https://www.adzuna.com/details/6000646896?utm_medium=api&"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Mechanical Engineer",
+    "salary_band": "USD 125,624 to 171,250 a year",
+    "top_skills": [
+      "new product introduction (npi)",
+      "qualification testing",
+      "testing",
+      "3d modeling",
+      "turbomachinery"
+    ]
+  },
+  "hiring_outlook": "Competitive",
+  "outlook_reason": "High recent hiring volume across 31 employers demonstrates strong competition for candidates.",
+  "run_notes": {
+    "questions_asked": [
+      "What type of engineering specialization are you looking for (e.g., Software, Mechanical, Civil)?",
+      "Do you have a specific city in Texas in mind, such as Austin, Dallas, or Houston?"
+    ],
+    "answers": "What type of engineering specialization are you looking for (e.g., Software, Mechanical, Civil)? -> Mechanical\nDo you have a specific city in Texas in mind, such as Austin, Dallas, or Houston? -> Austin",
+    "postings_analysed": 44,
+    "retries": 0,
+    "assumptions": [
+      "Assumed country is the United States based on Austin, Texas."
+    ],
+    "errors": [],
+    "confidence_rule": "High: 30+ postings and no widening. Medium: 10+. Low: fewer.",
+    "limits": "Counts are a sample of Adzuna ads, not the whole market. Skills come from short description snippets."
+  }
+}
