@@ -51,13 +51,21 @@ def search_jobs(title: str, location: str, country: str = "in",
     }
     if location:
         params["where"] = location
-
+    
+    key = f"{country}|{page}|{title}|{location}|{max_days_old}".lower()
+    cache_file = CACHE / f"{hashlib.md5(key.encode()).hexdigest()}.json"
+    if cache_file.exists():
+        return json.loads(cache_file.read_text())
+    
     error = "unknown error"
     for attempt in range(3):
         try:
             response = requests.get(url, params=params, timeout=15)
             if response.status_code == 200:
-                return [_clean(j) for j in response.json().get("results", [])]
+                jobs = [_clean(j) for j in response.json().get("results", [])]
+                CACHE.mkdir(exist_ok=True)
+                cache_file.write_text(json.dumps(jobs))
+                return jobs
             error = f"HTTP {response.status_code}"
             # Retry only rate limits and server errors
             if response.status_code != 429 and response.status_code < 500:
