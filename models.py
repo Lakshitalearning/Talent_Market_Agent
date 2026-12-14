@@ -14,7 +14,14 @@ class RequestCheck(BaseModel):
                                  description="1-3 short questions if unclear, else empty")
     title: str = Field(description="Best job title to search for")
     location: str = Field(description="City or state; empty string for the whole country")
-    country: Literal["in", "us", "gb", "ca", "au"] = Field(description="Adzuna country code")
+    country: Literal["in", "us", "gb", "ca", "au", "at", "be", "br", "ch", "de", "es", "fr",
+                     "it", "mx", "nl", "nz", "pl", "sg", "za", "unsupported"] = Field(
+        description="Adzuna country code, or 'unsupported' if the location is in none of these")
+    seniority: Literal["none", "junior", "senior", "lead"] = Field(
+        default="none", description="Seniority the user asked for; none if unstated or mid-level")
+    work_mode: Literal["any", "remote", "on-site"] = Field(
+        default="any", description="Remote or on-site preference")
+    currency: str = Field(default="", description="3-letter code only if the user asked for one")
     assumptions: list[str] = Field(default_factory=list, description="Guesses you had to make")
 
 

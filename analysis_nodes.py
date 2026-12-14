@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import statistics
 from collections import Counter
 from datetime import datetime, timezone
@@ -8,13 +9,19 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from models import BatchSkills, BriefText, Insight, MarketBrief, Recommendations
+from search_nodes import MIN_POSTINGS
 from state import AgentState
 
 load_dotenv()
 
 BATCH_SIZE = 50
 HIGH, MEDIUM = 30, 10  # postings needed for High / Medium confidence
-CURRENCY = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
+CURRENCY = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD", "nz": "NZD",
+            "sg": "SGD", "ch": "CHF", "br": "BRL", "mx": "MXN", "pl": "PLN", "za": "ZAR",
+            "at": "EUR", "be": "EUR", "de": "EUR", "es": "EUR", "fr": "EUR", "it": "EUR",
+            "nl": "EUR"}
+SENIORITY_WORDS = {"junior": {"junior", "jr", "entry", "trainee", "graduate"},
+                   "senior": {"senior", "sr"}, "lead": {"lead", "principal", "head"}}
 ALIASES = {
     "postgres": "postgresql", "js": "javascript", "reactjs": "react", "react.js": "react",
     "nodejs": "node.js", "node": "node.js", "powerbi": "power bi", "ms excel": "excel",
@@ -94,8 +101,33 @@ def _age_days(created: str):
         return None
 
 
+def _matches(job: dict, seniority: str, mode: str) -> bool:
+    words = SENIORITY_WORDS.get(seniority)
+    if words and not words & set(re.findall(r"[a-z]+", job["title"].lower())):
+        return False
+    if mode in ("remote", "on-site"):
+        text = f"{job['title']} {job['description']} {job.get('location', '')}".lower()
+        remote = "remote" in text or "work from home" in text
+        return remote == (mode == "remote")
+    return True
+
+
+def _apply_preferences(postings: list[dict], state: AgentState) -> tuple[list[dict], list[str]]:
+    """Narrow to the requested seniority or work mode, only if enough ads remain."""
+    seniority, mode = state.get("seniority", ""), state.get("work_mode", "any")
+    wanted = " ".join(x for x in (seniority, "" if mode == "any" else mode) if x)
+    if not wanted:
+        return postings, []
+    matched = [p for p in postings if _matches(p, seniority, mode)]
+    if len(matched) >= MEDIUM:
+        return matched, [f"Analysed the {len(matched)} ads that look {wanted} (matched on ad text, "
+                         "so approximate)."]
+    return postings, [f"Only {len(matched)} ads look {wanted}, too few to analyse alone, "
+                      "so all relevant ads are included."]
+
+
 def analyse(state: AgentState) -> dict:
-    postings = state.get("postings", [])
+    postings, notes = _apply_preferences(state.get("postings", []), state)
     errors = list(state.get("errors", []))
     counts, evidence = _skills(postings, errors)
     ages = [a for a in (_age_days(p.get("created")) for p in postings) if a is not None]
@@ -105,11 +137,15 @@ def analyse(state: AgentState) -> dict:
         "last_14_days": sum(a <= 14 for a in ages),
         "employer_count": len(employers),
         "top_employers": employers.most_common(5),
+        "employer_links": [next(x["url"] for x in postings if x["company"] == name)
+                           for name, _ in employers.most_common(5)],
+        "sample_links": [x["url"] for x in postings[:3]],
         "salary": _salary(postings, state["country"]),
         "skills": [{"name": n, "count": c, "evidence": evidence[n][:3]}
                    for n, c in counts.most_common(10)],
     }
-    return {"analysis": analysis, "errors": errors}
+    return {"analysis": analysis, "errors": errors,
+            "assumptions": state.get("assumptions", []) + notes}
 
 
 def _confidence(n: int, widened: bool) -> str:
@@ -118,7 +154,7 @@ def _confidence(n: int, widened: bool) -> str:
     return "Medium" if n >= MEDIUM else "Low"
 
 
-def _insights(a: dict, postings: list[dict], widened: bool) -> list[Insight]:
+def _insights(a: dict, widened: bool) -> list[Insight]:
     if not a["total"]:
         return [Insight(finding="No relevant postings were found.", confidence="Low", postings=0)]
 
@@ -127,10 +163,10 @@ def _insights(a: dict, postings: list[dict], widened: bool) -> list[Insight]:
                        postings=n, evidence=links)
 
     out = [make(f"{a['total']} relevant postings found; {a['last_14_days']} posted in the last 14 days.",
-                a["total"], [p["url"] for p in postings[:3]])]
+                a["total"], a["sample_links"])]
     if a["top_employers"]:
         names = ", ".join(f"{n} ({c})" for n, c in a["top_employers"])
-        out.append(make(f"Top employers among {a['employer_count']}: {names}.", a["total"], []))
+        out.append(make(f"Top employers among {a['employer_count']}: {names}.", a["total"], a["employer_links"]))
     s = a["salary"]
     if "median" in s:
         text = (f"Median pay {s['currency']} {s['median']:,} a year, middle 50% "
@@ -147,9 +183,16 @@ def _insights(a: dict, postings: list[dict], widened: bool) -> list[Insight]:
 
 def write_brief(state: AgentState) -> dict:
     a, errors = state["analysis"], list(state.get("errors", []))
-    postings = state.get("postings", [])
     location = state.get("location") or "whole country"
     widened = state.get("retries", 0) > 0
+    thin = a["total"] < MIN_POSTINGS
+    notes = list(state.get("assumptions", []))
+    asked = state.get("currency", "").upper()
+    if asked and asked != a["salary"]["currency"]:
+        notes.append(f"You asked for {asked}, but pay is shown in {a['salary']['currency']} "
+                     "as listed. No conversion was applied.")
+    if thin:
+        notes.append(f"Only {a['total']} relevant ads were analysed, so treat this brief as directional.")
 
     text = BriefText(
         summary=f"Found {a['total']} relevant postings for {state['title']} in {location}. "
@@ -157,13 +200,15 @@ def write_brief(state: AgentState) -> dict:
         suggested_title=state["title"], outlook="Competitive",
         outlook_reason="Default value: the market could not be assessed in this run.")
     if a["total"]:
-        facts = {k: v for k, v in a.items() if k != "skills"}
+        facts = {k: v for k, v in a.items()
+                 if k not in ("skills", "employer_links", "sample_links")}
         facts["skills"] = [(s["name"], s["count"]) for s in a["skills"]]
         try:
             text = _structured(BriefText).invoke(
                 f"Write a hiring brief for {state['title']} in {location}.\n"
                 f"Use only these facts and invent no numbers: {json.dumps(facts)}\n"
                 f"Search was widened: {widened}. Say so if true.\n"
+                f"Few ads found: {thin}. If true, say plainly that the evidence is thin.\n"
                 "Outlook: Favourable = plenty of talent relative to demand. "
                 "Competitive = many employers chasing the same profile. "
                 "Hard to fill = scarce talent or high demand. "
@@ -178,7 +223,7 @@ def write_brief(state: AgentState) -> dict:
         band += f" (weak evidence: only {s['disclosed']} ads disclose pay)"
     brief = MarketBrief(
         role=state["title"], location=location, summary=text.summary,
-        insights=_insights(a, postings, widened),
+        insights=_insights(a, widened),
         recommendations=Recommendations(job_title=text.suggested_title, salary_band=band,
                                         top_skills=[k["name"] for k in a["skills"][:5]]),
         hiring_outlook=text.outlook, outlook_reason=text.outlook_reason,
@@ -187,10 +232,12 @@ def write_brief(state: AgentState) -> dict:
             "answers": state.get("answers", ""),
             "postings_analysed": a["total"],
             "retries": state.get("retries", 0),
-            "assumptions": state.get("assumptions", []),
+            "assumptions": notes,
             "errors": errors,
             "confidence_rule": f"High: {HIGH}+ postings and no widening. Medium: {MEDIUM}+. Low: fewer.",
             "limits": "Counts are a sample of Adzuna ads, not the whole market. "
-                      "Skills come from short description snippets.",
+                      "Skills come from short description snippets. Hourly or monthly pay is "
+                      "annualised by a size-based guess. The outlook is a judgement from ad "
+                      "data, not talent-supply data.",
         })
     return {"brief": brief.model_dump(), "errors": errors}

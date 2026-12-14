@@ -23,17 +23,22 @@ def _llm():
 
 def plan_search(state: AgentState) -> dict:
     planner = _llm().with_structured_output(SearchPlan).with_retry(stop_after_attempt=3)
-    plan = planner.invoke(
-        f"Role: {state['title']}\nDetails: {state.get('details', '')}\n"
-        "List the job titles employers use for this same role. Do not include different roles."
-    )
+    errors = []
+    try:
+        variants = planner.invoke(
+            f"Role: {state['title']}\nDetails: {state.get('details', '')}\n"
+            "List the job titles employers use for this same role. Do not include different roles."
+        ).title_variants
+    except Exception as error:
+        variants = [state["title"]]
+        errors.append(f"Search planning failed ({type(error).__name__}); used the title as typed.")
     return {
-        "title_variants": plan.title_variants,
+        "title_variants": variants,
         "search_location": state["location"],
         "max_days_old": 30,
         "postings": [],
         "retries": 0,
-        "errors": [],
+        "errors": errors,
     }
 
 
@@ -59,16 +64,22 @@ def _dedupe(jobs: list[dict]) -> list[dict]:
 
 def fetch_jobs(state: AgentState) -> dict:
     model = _llm().bind_tools([search_jobs]).with_retry(stop_after_attempt=3)
-    message = model.invoke(
-        f"Find job ads by calling search_jobs, at most {MAX_CALLS_PER_ROUND} times.\n"
-        f"Title variants: {state['title_variants']}\n"
-        f"Location: '{state['search_location']}'\nCountry: {state['country']}\n"
-        f"max_days_old: {state['max_days_old']}\nTarget: {TARGET_POSTINGS} ads.\n"
-        "Use page 1 of the best titles, and page 2 of the first title if useful."
-    )
-    calls = [c["args"] for c in message.tool_calls] or [{"title": state["title_variants"][0]}]
+    errors = list(state.get("errors", []))
+    try:
+        message = model.invoke(
+            f"Find job ads by calling search_jobs, at most {MAX_CALLS_PER_ROUND} times.\n"
+            f"Title variants: {state['title_variants']}\n"
+            f"Location: '{state['search_location']}'\nCountry: {state['country']}\n"
+            f"max_days_old: {state['max_days_old']}\nTarget: {TARGET_POSTINGS} ads.\n"
+            "Use page 1 of the best titles, and page 2 of the first title if useful."
+        )
+        calls = [c["args"] for c in message.tool_calls]
+    except Exception as error:
+        errors.append(f"Tool calling failed ({type(error).__name__}); ran a default search.")
+        calls = []
+    calls = calls or [{"title": state["title_variants"][0]}]
 
-    found, errors = [], list(state.get("errors", []))
+    found = []
     for args in calls[:MAX_CALLS_PER_ROUND]:
         # The model picks title and page; code enforces the plan for the rest
         args = {

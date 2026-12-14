@@ -7,6 +7,9 @@ class AgentState(TypedDict, total=False):
     location: str
     details: str          # seniority, remote/on-site, currency
     country: str          # Adzuna country code
+    seniority: str        # '', junior, senior or lead
+    work_mode: str        # any, remote or on-site
+    currency: str         # currency the user asked for, '' if none
 
     # Clarification
     is_clear: bool
