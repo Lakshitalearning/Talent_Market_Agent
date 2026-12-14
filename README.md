@@ -1,52 +1,53 @@
 # Talent Market Scout Agent
 
-A LangGraph agent that turns a hiring request into a short market brief backed by job ads
-from Adzuna: demand, pay, skills and hiring outlook.
+You give it a role and a location, and it tells you what that job market looks like: how many
+ads there are, who is hiring, what they pay, which skills come up and how hard hiring might be.
+Everything is based on real job ads from Adzuna.
 
-## Flow
+If your request is vague (say, "Engineer" in "Texas"), it asks you what you mean first.
 
-    check_request -> (vague?) ask_user -> check_request
-    check_request -> plan_search -> fetch_jobs -> (too few?) broaden_search -> fetch_jobs
-    fetch_jobs -> analyse -> write_brief
+## How it works
+
+    check request -> ask you (only if vague) -> plan search -> fetch ads
+    too few ads? -> widen the search (twice at most) -> analyse -> write brief
 
 ## Setup
 
-Needs Python 3.10+, an Adzuna app ID and key, and a Gemini API key.
+You need Python 3.10+, an Adzuna app ID and key, and a Gemini API key.
 
     git clone https://github.com/Lakshitalearning/Talent_Market_Agent
     cd Talent_Market_Agent
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
-    cp .env.example .env    # then fill in your keys
+    cp .env.example .env    # add your keys here
 
-## Run
+## Run it
 
     python main.py
 
-If the request is vague, the agent asks questions and then resumes. The brief is saved to
-`samples/` as JSON and Markdown.
+The brief prints in the terminal and is saved in `samples/` as JSON and Markdown.
 
-## Test
+To check batching without using any API calls:
 
-    python test_batching.py    # 450 fake ads in 9 batches, no API calls
+    python test_batching.py
 
-## Design notes
+## Choices I made
 
-- The model reads text (request, skills, summary). Code does all counting and salary maths.
-- Every insight carries a confidence tag and a posting count: High is 30+ postings with no
-  widening of the search, Medium is 10+, Low is fewer.
-- Under 20 relevant ads triggers up to two retries: older ads first, then the whole country.
-- Search results are cached in `.cache/` to save API calls.
+- Gemini reads the text. Python does the counting and salary maths, so numbers can be traced
+  back to ads.
+- Each finding has a confidence tag. High means 30 or more ads and no widening, Medium means
+  10 or more, and Low is anything less.
+- With fewer than 20 relevant ads, it first includes older ads, then searches the whole country.
+- Search results are cached, so repeating a search costs no Adzuna calls.
 
-## Known limitations
+## Where it falls short
 
-- Adzuna returns short description snippets, so skills are undercounted.
-- The posting count is a sample (up to 3 result pages per round), not the whole market.
-- Title matching is by words, so some related ads are dropped and some loose ones kept.
-- Hourly and monthly pay is detected from the size of the number, which can be wrong.
-- No currency conversion. Seniority and remote/on-site are matched on ad text after fetching,
-  and applied only if at least 10 ads match.
-- Pay conversion is least reliable for currencies with large monthly figures (e.g. MXN, ZAR).
-- The hiring outlook is a model judgement: Adzuna has no data on talent supply.
-- Memory is in-process, so a paused run is lost if the program exits.
-- Skill batches run one after another, not in parallel.
+- Adzuna only gives a short snippet of each ad, so many skills are missed.
+- The ad count is a sample, not the whole market.
+- Matching titles by words is rough.
+- Seniority and remote/on-site are guessed from the ad text.
+- Hourly and monthly pay are guessed from the size of the number. There is no currency
+  conversion.
+- The hiring outlook is the model's judgement, as I have no data on available talent.
+- A paused run is lost if you close the program.
+- Gemini's free tier allows only a few runs a day.

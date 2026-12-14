@@ -6,47 +6,44 @@
     check_request -> plan_search -> fetch_jobs <-> broaden_search (max 2)
     fetch_jobs -> analyse -> write_brief
 
-The graph is a typed `StateGraph`. State is grouped as: the request (`title`, `location`,
-`details`, `country`), clarification (`is_clear`, `questions`, `answers`, `asked_user`,
-`assumptions`), search (`title_variants`, `search_location`, `max_days_old`, `postings`,
-`retries`, `errors`) and output (`analysis`, `brief`).
+I used a LangGraph `StateGraph` with a typed state. It holds four things: what the user asked
+for, the clarifying questions and answers, the search (titles, location, date range, ads,
+retries, errors) and the result (analysis and brief).
 
-Both routing decisions are conditional edges, so they are visible in the graph.
-`search_location` is separate from `location`, so widening a search never overwrites what
-the user asked for. The model reads text (checks the request, names title variants, calls
-the search tool, extracts skills, writes the summary). Python does deduplication, counting,
-salary maths and confidence tags, so numbers can be traced to ads.
+The two decisions, "is the request clear?" and "are there enough ads?", are conditional edges,
+so you can see them in the graph. I keep `search_location` separate from `location` so that
+widening a search never overwrites what the user asked for.
+
+I split the work simply: Gemini handles language (checking the request, suggesting titles,
+calling the search tool, pulling out skills, writing the summary) and Python handles anything
+with numbers. I wanted every figure to be traceable to real ads.
 
 ## Human-in-the-loop
 
-If the role or location is too vague, `ask_user` calls `interrupt()` with 1-3 questions.
-`MemorySaver` stores the state under a thread ID, and `Command(resume=...)` continues the
-same run. `interrupt()` is the first line of its own node because the node re-runs on
-resume. The agent asks only once; if the answer is still vague it guesses and records the
-assumption, which avoids an endless loop.
+When a request is vague, `ask_user` calls `interrupt()` with up to three questions.
+`MemorySaver` keeps the state under a thread ID and `Command(resume=...)` continues the same
+run. `interrupt()` sits at the top of its own node because that node runs again on resume.
+It asks only once. If the answer is still vague, it makes a guess and records it, rather than
+looping.
 
-## Failure modes
+## Where it gets things wrong
 
-- **Skills are badly undercounted.** Adzuna returns short snippets. In my Austin Mechanical
-  Engineer sample, no skill appeared in more than 16% of ads. Rankings are directional only.
-- **Pay rests on few ads.** In that sample only 12 of 44 ads (27%) disclosed pay.
-- **The sample is small and can be skewed.** One employer (Acutronic) had 7 of the 44 ads.
-  The count is not the size of the market.
-- **Title filtering is crude.** It matches words, so it can drop related titles.
-- **Hiring outlook is a judgement.** Adzuna has no data on how much talent is available.
-- **Hourly or monthly pay is guessed** from the size of the number.
-- **Seniority and remote/on-site are approximate.** They are matched on ad text, and ignored
-  (with a note) if fewer than 10 ads match.
-- **Not covered:** currency conversion, and saving a paused run after the program exits.
-- **Free-tier limits.** Gemini allows about 20 requests a day per model and one run uses
-  5-6, so only a few runs are possible before it stops with a rate limit error.
-- **Tested only with stand-ins:** the retry loop, failure fallbacks, unsupported countries,
-  seniority and remote filters, and batching, since my real runs did not trigger them.
+- **Skills.** This is the weakest part. Adzuna sends short snippets, so in my Austin
+  Mechanical Engineer run no skill appeared in more than 16% of ads.
+- **Pay.** Only 12 of those 44 ads (27%) showed pay, so treat the band carefully.
+- **Sample size.** One company, Acutronic, had 7 of the 44 ads, which can skew the picture.
+- **Rough matching.** Titles, seniority and remote work are matched on words.
+- **Guesses.** Hourly or monthly pay is inferred from the number's size, and the hiring
+  outlook is a model judgement without talent-supply data.
+- **Limits.** No currency conversion, and a paused run is lost if the program closes.
+  Gemini's free tier also stops after a few runs a day, which I hit while building.
+- **Not proven on real data.** The retry loop, failure fallbacks, unsupported countries,
+  seniority and remote filters, and batching were only tested with stand-ins.
 
-## What's next
+## With more time
 
-1. Fetch fuller job descriptions from a source that permits it, to fix skill counts.
-2. Add a small web UI and a persistent checkpointer.
+1. Get fuller job descriptions from a permitted source, to fix the skill counts.
+2. Add a small web page and save paused runs properly.
 3. Let the user approve the search plan before fetching.
-4. Analyse batches in parallel with `Send`.
-5. Add an evaluation set to check skill extraction against hand-labelled ads.
+4. Run skill batches in parallel with `Send`.
+5. Check skill extraction against ads I have labelled by hand.
